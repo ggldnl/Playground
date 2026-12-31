@@ -3,8 +3,8 @@
 #
 # SPDX-License-Identifier: BSD-3-Clause
 
-"""Task registrations for the project."""
+"""Task registrations for the project, organized as ``tasks/<robot>/<skill>``."""
 
 from isaaclab_tasks.utils import import_packages
 
-import_packages(__name__, ["utils", ".mdp"])
+import_packages(__name__)

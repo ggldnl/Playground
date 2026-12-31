@@ -11,7 +11,7 @@
             "console": "integratedTerminal"
         },
         {
-            "name": "Train Playground-Locomotion-Booster-T2 with rsl_rl (PPO)",
+            "name": "Train Playground-Blind-Locomotion-Booster-T2 with rsl_rl (PPO)",
             "type": "debugpy",
             "request": "launch",
             "python": "${config:python.defaultInterpreterPath}",
@@ -19,12 +19,12 @@
             "args": [
                 "train",
                 "--rl_library", "rsl_rl",
-                "--task", "Playground-Locomotion-Booster-T2",
+                "--task", "Playground-Blind-Locomotion-Booster-T2",
                 "--num_envs", "4096"            ],
             "console": "integratedTerminal"
         },
         {
-            "name": "Play Playground-Locomotion-Booster-T2 with rsl_rl (PPO)",
+            "name": "Play Playground-Blind-Locomotion-Booster-T2 with rsl_rl (PPO)",
             "type": "debugpy",
             "request": "launch",
             "python": "${config:python.defaultInterpreterPath}",
@@ -32,7 +32,7 @@
             "args": [
                 "play",
                 "--rl_library", "rsl_rl",
-                "--task", "Playground-Locomotion-Booster-T2",
+                "--task", "Playground-Blind-Locomotion-Booster-T2",
                 "--num_envs", "32"            ],
             "console": "integratedTerminal"
         },

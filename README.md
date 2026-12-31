@@ -3,26 +3,39 @@
 An installable downstream Isaac Lab task package with a standard uv `src` layout.
 
 The registered tasks are:
-- `Playground-Locomotion-Booster-T2`
 
-## Implement the Task
+| Task | What it learns |
+|---|---|
+| `Playground-Blind-Locomotion-<ROBOT>` | Walk on flat ground using proprioception only |
+| `Playground-Depth-Locomotion-Teacher-<ROBOT>` | Walk on stairs and rough ground, given the terrain heights |
+| `Playground-Depth-Locomotion-Student-<ROBOT>` | Imitate the teacher using a depth camera |
 
-This project contains task scaffolding. Before running or training, replace `MISSING` configuration values and
-implement functions that raise `NotImplementedError`. Define the scene and robot assets, physics and timing,
-action and observation spaces, rewards, termination conditions, and reset behavior. Manager-based task terms live
-in the family's `mdp` package. Define assets in the scene configuration; direct environments inherit scene creation
-from the framework. If AMP is selected, implement reference-motion collection as well. Direct AMP tasks must also
-update observation history and supply `self.extras["amp_obs"]` on every step.
+`<ROBOT>` is `Unitree-G1` or `Booster-T2`.
 
-Registrations and agent configurations are provided so you can build on the same structure as the runnable example.
+Both robots have hands: Dex3 on the G1 and Revo2 on the T2. Walking policies control only the joints in `BODY_JOINTS`
+(see `robots/`), so the hands stay in their default pose and the same robot can be used for manipulation.
+
+## Train the tasks
+
+```bash
+uv run isaaclab train --rl_library rsl_rl --task Playground-Blind-Locomotion-Unitree-G1
+
+# The student needs a trained teacher of the same robot
+uv run isaaclab train --rl_library rsl_rl --task Playground-Depth-Locomotion-Teacher-Unitree-G1
+uv run isaaclab train --rl_library rsl_rl --task Playground-Depth-Locomotion-Student-Unitree-G1 \
+    --checkpoint logs/rsl_rl/unitree_g1_depth_teacher/<RUN>/model_<ITERATION>.pt
+```
+
+Watch the teacher before training a student on it: the student copies whatever gait the teacher has.
 
 ## Installation
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then create the project environment. The default
-environment uses the Newton backend and does not install Isaac Sim:
+environment uses the Newton backend and does not install Isaac Sim. The `importers` extra converts the Booster T2's URDF
+to USD the first time a T2 task starts:
 
 ```bash
-uv sync
+uv sync --extra importers
 ```
 
 This project's `pyproject.toml` uses editable relative paths to an Isaac Lab source checkout. Update
@@ -75,14 +88,33 @@ Use `physics=<PRESET>` to select one of the presets shown by `isaaclab list_envs
 
 ## Project structure
 
-Task families live in `src/Playground/tasks`. Within a manager-based family, task-wide MDP terms live in `mdp`, while
-robot-specific scenes, registrations, and agent configurations live in `config/booster_t2`. Add another robot by
-creating a sibling of `config/booster_t2`; add another task by creating a sibling task-family directory.
+```text
+src/Playground/
+├── robots/    # what each robot is: asset, start pose, motor gains, action scale, link names
+├── objects/   # props shared by all robots
+├── mdp/       # reward, observation, event and termination functions shared by all tasks
+├── learning/  # left/right mirroring and teacher-student distillation
+├── terrains.py
+├── assets/    # robot and object files (URDF, USD, meshes)
+└── tasks/     # what each robot learns: tasks/<robot>/<skill>/
+    ├── booster_t2/
+    │   ├── blind_locomotion/   # __init__.py (registration), env_cfg.py, agent_cfg.py
+    │   └── depth_locomotion/
+    └── unitree_g1/
+```
+
+A robot has a skill if `tasks/<robot>/<skill>/` exists. To add one, create that folder with an `__init__.py` that
+registers the task; it is discovered automatically. Every folder needs an `__init__.py`.
+
+- Never inherit from another robot's task: tuning one robot must not change another. Inheriting between skills of the
+  same robot is fine.
+- Put facts that hold for every skill in `robots/`, and anything you might tune, such as reward weights, in the task.
+- Move a function into `mdp/` once a second task needs it. Pass robot-specific names as parameters.
 
 ## Project assets
 
-Keep project-owned USD files and related data under `src/Playground/assets/data`. The asset module exposes a
-stable path that works from an editable checkout and an installed wheel:
+Keep robot and object files under `src/Playground/assets/robots` and `src/Playground/assets/objects`. The asset module
+exposes a stable path that works from an editable checkout and an installed wheel:
 
 ```python
 from Playground.assets import PLAYGROUND_ASSETS_DIR
@@ -90,13 +122,13 @@ from Playground.assets import PLAYGROUND_ASSETS_DIR
 robot_usd_path = PLAYGROUND_ASSETS_DIR / "robots" / "my_robot.usd"
 ```
 
-Keep asset configuration in the `Playground.assets` package and pass `str(robot_usd_path)` to configuration fields that
-expect a string. USD files are configured for Git LFS by the project's `.gitattributes`; install Git LFS before adding
-large binary assets.
+Keep asset configuration in `Playground.robots` or `Playground.objects` and pass `str(robot_usd_path)` to configuration
+fields that expect a string. USD and STL files are configured for Git LFS by the project's `.gitattributes`; install
+Git LFS before adding large binary assets.
 
 ## Development
 
-Run the registration test and code-quality checks through the project environment:
+Run the tests and code-quality checks through the project environment:
 
 ```bash
 uv run pytest
