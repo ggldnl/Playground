@@ -1,4 +1,4 @@
-# Playground
+# Isaac Lab playground
 
 An installable downstream Isaac Lab task package with a standard uv `src` layout.
 
